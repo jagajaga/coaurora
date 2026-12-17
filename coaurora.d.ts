@@ -23,8 +23,14 @@ export interface AuroraOptions {
   resolutionCap?: number;
   /** Default `'auto'` (honours `prefers-reduced-motion`). */
   reducedMotion?: 'auto' | 'reduce' | 'no-preference';
-  /** CSS saturation boost on the canvas. Default 1. */
+  /** Saturation boost. Default 1. A CSS filter on the canvas; with `light`, done in the shader before the dither. */
   saturate?: number;
+  /**
+   * A light page: the CSS filter `invert(1) hue-rotate(180deg) saturate(s)` (`s` is `saturate`), so the floor
+   * turns near-white and each curtain a pale tint of its own hue. Done in the shader before the dither: the
+   * same filter on the canvas would re-quantise the dithered colour and bring the bands back. Default false.
+   */
+  light?: boolean;
   /** Canvas `z-index`. Default -1. */
   zIndex?: number;
   /** Canvas opacity. Default 1. */

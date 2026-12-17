@@ -50,12 +50,30 @@ aurora('#bg', {
   tilt:     22,          // degrees
   floor:    '#030503',   // lifted black floor
   dither:   true,        // TPDF blue-noise temporal dithering (kills banding)
+  light:    false,       // a light page: near-white floor, pale curtains (below)
   fps:      30,
   reducedMotion: 'auto',
 });
 ```
 
 Presets: `aurora('#bg', { ...presets.ice })` — `jagajaga` (green), `ice`, `ember`, `violet`.
+
+### Light pages
+
+```js
+aurora('#bg', { light: true, saturate: 1.6 });
+```
+
+`light: true` draws the aurora for a light page: the CSS filter `invert(1) hue-rotate(180deg) saturate(s)`
+applied to the picture, so the floor turns near-white and each curtain becomes a pale tint of its own hue
+(`hue` still names the hues you see). `saturate` is that filter's `s`.
+
+Don't put that filter on the canvas yourself. A CSS filter runs after the shader, on the 8-bit colour it
+has already dithered, and re-quantises it: several levels land on one, the dither's steps merge and the
+bands come back. `light` does the same steps in the shader, after the blur and before the dither, so the
+dither is still the last thing to touch the colour. The turn also spreads the levels apart, so with `light`
+the Store between the two passes is half-float where the GPU can draw one. Devices that can't (no WebGL2, or
+no float colour buffer) fall back to 8 bits, and faint rings can remain there. Off by default.
 
 ---
 
@@ -76,6 +94,8 @@ seek  p w    = Store(w.peek, p)                    -- move the focus
 ```
 picture = extract . extend dither . extend blur . extend curtains $ positions
 ```
+
+(With `light: true`, `extend light` sits between the blur and the dither.)
 
 1. `extend curtains` — light the 16 Gaussian curtain bands at every position.
 2. `extend blur` — average each point's **3×3 neighbourhood** (`peeks`). This is the canonical comonadic op — genuine neighbourhood work, not just `fmap`.
@@ -105,7 +125,7 @@ The `src/cpu.js` fallback spells the same thing out in plain JS with `Store` / `
 Smooth dark gradients band on 8-bit displays. coaurora fixes it the way signal theory says to:
 
 - **TPDF dither, 2 LSB.** Triangular-PDF noise (two summed uniforms) makes the quantization error's *mean and variance* independent of the signal — the formal condition for no contouring.
-- **Applied last,** right before the 8-bit write (no blur after it to average it away).
+- **Applied last,** right before the 8-bit write (no blur after it to average it away; with `light`, the colour change comes before it too).
 - **Blue noise** (interleaved-gradient), so the residual noise sits above the eye's sensitivity peak — invisible grain.
 - **Temporal:** the pattern shifts each frame by a golden-ratio offset; your eye integrates ~3–4 frames toward the true value → ~1–2 extra effective bits.
 
